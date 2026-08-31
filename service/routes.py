@@ -18,16 +18,19 @@
 """
 Product Store Service with UI
 """
+
 from flask import jsonify, request, abort
 from flask import url_for  # noqa: F401 pylint: disable=unused-import
+
 from service.models import Product, Category
-from service.common import status  # HTTP Status Codes
+from service.common import status
 from . import app
 
 
 ######################################################################
 # H E A L T H   C H E C K
 ######################################################################
+
 @app.route("/health")
 def healthcheck():
     """Let them know our heart is still beating"""
@@ -37,6 +40,7 @@ def healthcheck():
 ######################################################################
 # H O M E   P A G E
 ######################################################################
+
 @app.route("/")
 def index():
     """Base URL for our service"""
@@ -46,6 +50,7 @@ def index():
 ######################################################################
 #  U T I L I T Y   F U N C T I O N S
 ######################################################################
+
 def check_content_type(content_type):
     """Checks that the media type is correct"""
     if "Content-Type" not in request.headers:
@@ -58,7 +63,10 @@ def check_content_type(content_type):
     if request.headers["Content-Type"] == content_type:
         return
 
-    app.logger.error("Invalid Content-Type: %s", request.headers["Content-Type"])
+    app.logger.error(
+        "Invalid Content-Type: %s",
+        request.headers["Content-Type"],
+    )
     abort(
         status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
         f"Content-Type must be {content_type}",
@@ -68,50 +76,46 @@ def check_content_type(content_type):
 ######################################################################
 # C R E A T E   A   N E W   P R O D U C T
 ######################################################################
+
 @app.route("/products", methods=["POST"])
 def create_products():
     """
-    Creates a Product
-    This endpoint will create a Product based the data in the body that is posted
+    Creates a Product.
+
+    This endpoint will create a Product based on the data in the body
+    that is posted.
     """
     app.logger.info("Request to Create a Product...")
     check_content_type("application/json")
 
     data = request.get_json()
     app.logger.info("Processing: %s", data)
+
     product = Product()
     product.deserialize(data)
     product.create()
-    app.logger.info("Product with new id [%s] saved!", product.id)
+
+    app.logger.info(
+        "Product with new id [%s] saved!",
+        product.id,
+    )
 
     message = product.serialize()
 
-    #
-    # Uncomment this line of code once you implement READ A PRODUCT
-    #
-    # location_url = url_for("get_products", product_id=product.id, _external=True)
-    location_url = "/"  # delete once READ is implemented
-    return jsonify(message), status.HTTP_201_CREATED, {"Location": location_url}
+    location_url = url_for(
+        "get_products",
+        product_id=product.id,
+        _external=True,
+    )
+
+    return jsonify(message), status.HTTP_201_CREATED, {
+        "Location": location_url
+    }
 
 
 ######################################################################
 # L I S T   A L L   P R O D U C T S
 ######################################################################
-
-def test_get_product_list(self):
-    """It should Get a list of Products"""
-    self._create_products(5)
-
-    response = self.client.get(BASE_URL)
-
-    self.assertEqual(
-        response.status_code,
-        status.HTTP_200_OK
-    )
-
-    data = response.get_json()
-
-    self.assertEqual(len(data), 5)
 
 @app.route("/products", methods=["GET"])
 def list_products():
@@ -133,7 +137,7 @@ def list_products():
 
         category_value = getattr(
             Category,
-            category.upper()
+            category.upper(),
         )
 
         products = Product.find_by_category(category_value)
@@ -144,11 +148,11 @@ def list_products():
         available_value = available.lower() in [
             "true",
             "yes",
-            "1"
+            "1",
         ]
 
         products = Product.find_by_availability(
-            available_value
+            available_value,
         )
 
     else:
@@ -162,13 +166,16 @@ def list_products():
 
     app.logger.info(
         "[%s] Products returned",
-        len(results)
+        len(results),
     )
 
     return results, status.HTTP_200_OK
+
+
 ######################################################################
-# READ A PRODUCT
+# R E A D   A   P R O D U C T
 ######################################################################
+
 @app.route("/products/<int:product_id>", methods=["GET"])
 def get_products(product_id):
     """
@@ -189,9 +196,13 @@ def get_products(product_id):
             f"Product with id '{product_id}' was not found.",
         )
 
-    app.logger.info("Returning product: %s", product.name)
+    app.logger.info(
+        "Returning product: %s",
+        product.name,
+    )
 
     return product.serialize(), status.HTTP_200_OK
+
 
 ######################################################################
 # U P D A T E   A   P R O D U C T
@@ -200,7 +211,11 @@ def get_products(product_id):
 @app.route("/products/<int:product_id>", methods=["PUT"])
 def update_products(product_id):
     """Update a Product"""
-    app.logger.info("Request to Update a product with id [%s]", product_id)
+    app.logger.info(
+        "Request to Update a product with id [%s]",
+        product_id,
+    )
+
     check_content_type("application/json")
 
     product = Product.find(product_id)
@@ -217,46 +232,18 @@ def update_products(product_id):
 
     return product.serialize(), status.HTTP_200_OK
 
+
 ######################################################################
 # D E L E T E   A   P R O D U C T
 ######################################################################
-def test_delete_product(self):
-    """It should Delete a Product"""
-    products = self._create_products(5)
-    product_count = self.get_product_count()
-    test_product = products[0]
-
-    response = self.client.delete(
-        f"{BASE_URL}/{test_product.id}"
-    )
-
-    self.assertEqual(
-        response.status_code,
-        status.HTTP_204_NO_CONTENT
-    )
-
-    self.assertEqual(len(response.data), 0)
-
-    response = self.client.get(
-        f"{BASE_URL}/{test_product.id}"
-    )
-
-    self.assertEqual(
-        response.status_code,
-        status.HTTP_404_NOT_FOUND
-    )
-
-    new_count = self.get_product_count()
-
-    self.assertEqual(
-        new_count,
-        product_count - 1
-    )
 
 @app.route("/products/<int:product_id>", methods=["DELETE"])
 def delete_products(product_id):
     """Delete a Product"""
-    app.logger.info("Request to Delete a product with id [%s]", product_id)
+    app.logger.info(
+        "Request to Delete a product with id [%s]",
+        product_id,
+    )
 
     product = Product.find(product_id)
 
@@ -264,78 +251,3 @@ def delete_products(product_id):
         product.delete()
 
     return "", status.HTTP_204_NO_CONTENT
-
-def test_query_by_category(self):
-    """It should Query Products by category"""
-    products = self._create_products(10)
-
-    category = products[0].category
-
-    found = [
-        product
-        for product in products
-        if product.category == category
-    ]
-
-    found_count = len(found)
-
-    logging.debug(
-        "Found Products [%d] %s",
-        found_count,
-        found
-    )
-
-    response = self.client.get(
-        BASE_URL,
-        query_string=f"category={category.name}"
-    )
-
-    self.assertEqual(
-        response.status_code,
-        status.HTTP_200_OK
-    )
-
-    data = response.get_json()
-
-    self.assertEqual(len(data), found_count)
-
-    for product in data:
-        self.assertEqual(
-            product["category"],
-            category.name
-        )
-
-def test_query_by_availability(self):
-    """It should Query Products by availability"""
-    products = self._create_products(10)
-
-    available_products = [
-        product
-        for product in products
-        if product.available is True
-    ]
-
-    available_count = len(available_products)
-
-    response = self.client.get(
-        BASE_URL,
-        query_string="available=true"
-    )
-
-    self.assertEqual(
-        response.status_code,
-        status.HTTP_200_OK
-    )
-
-    data = response.get_json()
-
-    self.assertEqual(
-        len(data),
-        available_count
-    )
-
-    for product in data:
-        self.assertEqual(
-            product["available"],
-            True
-        )
